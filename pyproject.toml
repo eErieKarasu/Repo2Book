@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=70"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "repo2book"
+version = "1.0.0"
+description = "从固定源码生成可追溯、可渐进升级的中文教材"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["pydantic>=2.10,<3", "markdown-it-py>=3,<5", "Pygments>=2.18,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8,<10", "ruff>=0.12,<1", "build>=1,<2"]
+
+[project.scripts]
+repo2book = "repo2book.cli:main"
+
+[tool.setuptools]
+packages = ["repo2book"]
+
+[tool.setuptools.package-data]
+repo2book = ["*.css"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["tests/fixtures"]

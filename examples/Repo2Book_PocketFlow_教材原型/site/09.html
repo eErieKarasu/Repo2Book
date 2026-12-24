@@ -1,0 +1,94 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 09 章 · Repo2Book PocketFlow</title><style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;color:#182433;background:#f4f6f9}
+*{box-sizing:border-box} body{margin:0} a{color:#2465ab;text-decoration:none}a:hover{text-decoration:underline}
+header{height:64px;background:#fff;border-bottom:1px solid #e1e7ef;display:flex;align-items:center;justify-content:space-between;padding:0 25px;position:sticky;top:0;z-index:1}
+.brand{font-weight:750;font-size:18px;letter-spacing:.1px}.tag{font-size:12px;color:#64748b}
+.main{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1440px;margin:0 auto;min-height:calc(100vh - 64px)}
+nav{background:#fff;border-right:1px solid #e1e7ef;padding:27px 19px}nav a{display:block;padding:11px 13px;margin:5px 0;border-radius:8px;font-size:14px}nav a.current{background:#e9f1ff;font-weight:650}
+article{width:min(850px,calc(100% - 64px));margin:30px auto 85px;background:#fff;padding:40px 55px;border-radius:12px;box-shadow:0 2px 14px #152b4410;line-height:1.9}
+article h1{font-size:29px;line-height:1.3;margin-top:5px}article h2{margin-top:37px;font-size:21px;border-bottom:1px solid #ecf0f4;padding-bottom:6px}article h3{font-size:17px}article p,article li{font-size:15px}article blockquote{border-left:4px solid #8caee0;background:#f3f7fe;padding:3px 16px;margin:17px 0;color:#42566c}article code{background:#f1f5f9;padding:2px 5px;border-radius:4px;font-size:.92em}article pre{overflow:auto;background:#13243b;color:#e5edf8;padding:18px 20px;border-radius:8px;line-height:1.55}article pre code{padding:0;background:transparent;color:inherit}article table{border-collapse:collapse;width:100%;font-size:14px}article td,article th{border:1px solid #dce3ed;padding:8px 11px;text-align:left}article th{background:#f0f4f8}
+.notice{background:#eef6ff;padding:16px 19px;border-radius:9px;color:#335679;font-size:14px}img.diagram{display:block;width:100%;margin:20px 0;border:1px solid #e4e9f0;border-radius:10px}
+@media(max-width:850px){.main{display:block}nav{border-right:0;border-bottom:1px solid #ddd;padding:15px}article{width:calc(100% - 18px);padding:22px 16px;margin:10px auto}header{padding:0 16px} }
+</style></head><body><header><div class="brand">Repo2Book / PocketFlow</div><div class="tag">源码精通 · Deep · zh-CN</div></header><div class="main"><nav><div class="tag">章节导航</div><a class="" href="index.html">全部目录</a><a class="" href="04.html">04 · BaseNode 生命周期</a><a class="current" href="09.html">09 · Flow 调度器</a><a class="" href="16.html">16 · 异步批处理</a></nav><article><div class="notice">这是 24 章教材的样板交付：当前仅完成 04、09、16 三章教学正文。源码引用固定到同一 Commit；示例尚未在官方运行时集成测试。</div><img class="diagram" src="../assets/flow-orchestration.svg" alt="Flow 调度循环图"><h1>第 09 章：Flow._orch——约 100 行框架里的核心调度器</h1>
+<blockquote>
+<p>状态：示例章节（较完整）；版本：<code>f74d023f93607b8c3268133339a5e532a949898c</code>；主要证据：<a href="https://github.com/The-Pocket/PocketFlow/blob/f74d023f93607b8c3268133339a5e532a949898c/pocketflow/__init__.py#L39-L51"><code>Flow</code> 源码第 39–51 行</a>。</p>
+</blockquote>
+<p><strong>学习目标</strong>：从实际输入预测一条 Flow 的执行顺序、共享状态变化、最终返回值；能够解释 <code>copy.copy</code>、<code>get_next_node</code> 和 <code>params</code> 的作用；认识无限循环及状态泄漏风险。</p>
+<h2>9.1 为什么说 Flow 才是调度引擎</h2>
+<p><code>Node</code> 只知道如何执行自己，<code>Flow</code> 则负责选择下一个节点。与基于列表顺序执行的 Pipeline 不同，PocketFlow 通过当前节点 <code>post()</code> 返回的 Action，从 <code>successors</code> 字典选择后继。因此同一张图能够描述顺序执行、条件分支和循环。详见 <a href="https://the-pocket.github.io/PocketFlow/core_abstraction/flow.html">官方 Flow 文档</a>。</p>
+<h2>9.2 执行主循环：拆解成六步</h2>
+<p>以下为<strong>源码行为的教学性改写</strong>，不是上游原文复制：</p>
+<ol>
+<li>从 <code>start_node</code> 创建一个浅拷贝，作为本轮执行起点。</li>
+<li>准备参数字典：传入的 <code>params</code> 若为真值就优先使用，否则以 Flow 自身参数展开创建字典。</li>
+<li>只要当前节点存在，就给它设置参数。</li>
+<li>调用 <code>curr._run(shared)</code>，获得本次 <code>post</code> 的 Action。</li>
+<li>通过 <code>curr.successors</code> 查找 Action 对应的后继，再浅拷贝下一个节点。</li>
+<li>直到找不到后继，返回最后一个 Action。</li>
+</ol>
+<pre><code class="language-mermaid">flowchart TD
+    A[Flow.run shared] --&gt; B[Flow._run]
+    B --&gt; C[Flow._orch]
+    C --&gt; D[复制 start_node]
+    D --&gt; E{curr 是否存在}
+    E --&gt;|是| F[设置 params]
+    F --&gt; G[当前 Node._run shared]
+    G --&gt; H[取得 Action]
+    H --&gt; I[get_next_node]
+    I --&gt; J[复制后继]
+    J --&gt; E
+    E --&gt;|否| K[返回 last_action]
+</code></pre>
+<p><strong>重要差异</strong>：这是单线程顺序调度循环，不是线程池、分布式调度器，也不会自动追踪调用历史。框架本身没有在 <code>_orch</code> 中设置最大步数限制。</p>
+<h2>9.3 用一条可复现的分支流程追踪运行轨迹</h2>
+<pre><code class="language-python">from pocketflow import Node, Flow
+
+class Decide(Node):
+    def prep(self, shared):
+        return shared[&quot;score&quot;]
+
+    def post(self, shared, prep_res, exec_res):
+        shared[&quot;trace&quot;].append(&quot;decide&quot;)
+        return &quot;pass&quot; if prep_res &gt;= 60 else &quot;fail&quot;
+
+class Finish(Node):
+    def __init__(self, label):
+        super().__init__()
+        self.label = label
+
+    def post(self, shared, prep_res, exec_res):
+        shared[&quot;trace&quot;].append(self.label)
+        return &quot;default&quot;
+
+decide = Decide()
+passed, failed = Finish(&quot;passed&quot;), Finish(&quot;failed&quot;)
+decide - &quot;pass&quot; &gt;&gt; passed
+decide - &quot;fail&quot; &gt;&gt; failed
+
+flow = Flow(start=decide)
+shared = {&quot;score&quot;: 82, &quot;trace&quot;: []}
+result = flow.run(shared)
+assert shared[&quot;trace&quot;] == [&quot;decide&quot;, &quot;passed&quot;]
+assert result == &quot;default&quot;
+</code></pre>
+<p>这里有两个容易误判的点。</p>
+<ul>
+<li><code>Decide.post()</code> 返回 <code>pass</code>，是<strong>中间节点</strong>的路由 Action，并不必然是整条 Flow 的返回值。</li>
+<li><code>Flow</code> 默认 <code>post()</code> 会原样返回 <code>_orch</code> 得到的<strong>最后一个 Action</strong>；因此上述运行返回的是 <code>Finish.post()</code> 的 <code>default</code>，而非 <code>pass</code>。</li>
+</ul>
+<h2>9.4 三个隐藏边界</h2>
+<p><strong>边界一：Action 未命中</strong>。如果节点有 <code>successors</code>，但当前 Action 没有匹配，<code>get_next_node()</code> 会发出警告并结束。没有配置后继时则自然结束。见 <a href="https://github.com/The-Pocket/PocketFlow/blob/f74d023f93607b8c3268133339a5e532a949898c/pocketflow/__init__.py#L42-L45"><code>Flow.get_next_node</code></a>。</p>
+<p><strong>边界二：Action 的真值语义</strong>。当前源码使用 <code>action or 'default'</code>，这意味着 <code>None</code> 和空字符串等假值会走 <code>default</code>。如果业务确实要把空字符串用作独立 Action，这一实现无法按预期区分。</p>
+<p><strong>边界三：<code>copy.copy</code> 是浅拷贝</strong>。每次得到的是节点对象的浅拷贝；<code>successors</code> 等内部可变对象并不会自动深拷贝。因为共享状态还显式传入每一个节点，不能据此推断多个任务天然隔离，也不应该将它视为并发安全保证。</p>
+<h2>9.5 设计取舍：为什么不直接写 for 循环</h2>
+<p>采用 Action 图后，节点可以根据运行结果选择后继，而不是事先固定列表顺序；循环可以自然地表示“继续搜索直到可以回答”这样的 Agent 行为。但它也把终止责任交给用户逻辑：若 Action 永远将节点路由回自身，Flow 可以无限运行。</p>
+<p>在生产环境的增强版本中，可以增加 <code>max_steps</code>、trace hook 和取消信号。但它们是建议扩展，而不是本版本 <code>_orch</code> 已经内置的功能。</p>
+<h2>9.6 练习</h2>
+<ol>
+<li>将 <code>score</code> 改为 35，预测 <code>trace</code> 和 <code>flow.run</code> 返回值。</li>
+<li>为 <code>Decide</code> 加一个 <code>retry</code> 自环，并在 <code>shared</code> 中维护次数，保证最多循环 3 次。</li>
+<li>设计一个测试：当 Action 不存在时，确保 Flow 不执行任何未链接的节点；检查应记录的警告。</li>
+</ol>
+<p><strong>参考答案 1</strong>：<code>['decide', 'failed']</code>，返回 <code>default</code>。</p>
+<p><strong>参考答案 2 的关键点</strong>：计数保存在 <code>shared</code> 或合适的外部存储中；超过阈值时返回可终止的 Action，并确保不存在无限自环。详见下一章的循环分析。</p>
+</article></div></body></html>

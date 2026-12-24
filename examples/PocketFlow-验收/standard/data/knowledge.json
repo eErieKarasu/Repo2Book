@@ -1,0 +1,44 @@
+{
+  "overview": "用一份成绩单读懂 PocketFlow。跟着 82 分从判断节点走到终点，观察数据存在哪里、动作怎样选择分支、调用者最后拿到什么。再把一个输入换成一组输入，找出真正重复的那一段。",
+  "route": [
+    "输入分数 82",
+    "判断节点",
+    "沿 pass 转移",
+    "写入路径",
+    "返回 default"
+  ],
+  "topics": [
+    {
+      "id": "node",
+      "name": "节点协议",
+      "tier": "core",
+      "reason": "一次执行要经过它，调度器依赖它的返回值。",
+      "entry": "pocketflow/__init__.py",
+      "requires": []
+    },
+    {
+      "id": "flow",
+      "name": "分支调度",
+      "tier": "core",
+      "reason": "它把单次执行连接成能走不同分支的流程。",
+      "entry": "pocketflow/__init__.py",
+      "requires": [
+        "node"
+      ]
+    },
+    {
+      "id": "batch",
+      "name": "批处理",
+      "tier": "important",
+      "reason": "沿用同一协议，把单次计算扩展到一组输入。",
+      "entry": "pocketflow/__init__.py",
+      "requires": [
+        "node"
+      ]
+    }
+  ],
+  "gaps": [
+    "这是一份验收样本。教学与审稿应答为预先编写，检索、证据定位、校验和导出由程序实际完成。",
+    "本次只研究同步节点、分支调度与批处理，未审查异步实现及全部示例。"
+  ]
+}

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>分数是 82，为什么最后返回 default？ · PocketFlow · Repo2Book</title><link rel="stylesheet" href="../assets/reader.css"></head>
+<body><a class="skip" href="#main">跳到正文</a>
+<aside><a class="brand" href="index.html"><svg viewBox="0 0 34 32" width="32" height="30" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5Q9 3 17 9Q25 3 32 5V25Q25 23 17 29Q9 23 2 25ZM17 9V29M7 11L12 14L7 17M21 18H27"/></svg>Repo2Book</a>
+<div class="book">PocketFlow</div>
+<nav class="rail" aria-label="全书目录"><a  href="index.html"><span>导读</span>学习指南</a><a  href="01.html"><span>01</span>计算得到 14，调用者为什么拿到 done？</a><a aria-current="page" href="02.html"><span>02</span>分数是 82，为什么最后返回 default？</a><a  href="03.html"><span>03</span>三条数据会触发几次写回？</a><a  href="sources.html"><span>附录</span>源码索引</a></nav>
+<details class="mobile"><summary>全书目录</summary><nav aria-label="展开目录"><a  href="index.html"><span>导读</span>学习指南</a><a  href="01.html"><span>01</span>计算得到 14，调用者为什么拿到 done？</a><a aria-current="page" href="02.html"><span>02</span>分数是 82，为什么最后返回 default？</a><a  href="03.html"><span>03</span>三条数据会触发几次写回？</a><a  href="sources.html"><span>附录</span>源码索引</a></nav></details>
+<div class="version">源码快照　f74d023f9360</div></aside>
+<main id="main"><header><b>第 02 章</b>
+<span>系统掌握　/　STANDARD</span>
+<a href="../book/02.md">Markdown ↗</a></header>
+<article><h1>分数是 82，为什么最后返回 default？</h1>
+<blockquote>
+<p><strong>学完这一章</strong>　画出两轮调度，沿公开入口核对结果。</p>
+</blockquote>
+<p><a id="topic-flow"></a></p>
+<h2>分支调度 · 系统掌握</h2>
+<p>前置知识　<a href="01.html#topic-node">节点协议</a></p>
+<p>先用手指沿着路径走一遍。审批通过时，你要去办结窗口。到达窗口后，还得听窗口报出的最后一个结果。把这两次口信分开记，就不会把分支名称误当成整个流程的结果。</p>
+<blockquote>
+<p><strong>补一课</strong>　字典的 get 在找不到键时默认返回 None。循环变量换成 None 后，下一轮的条件为假。</p>
+</blockquote>
+<p><a id="point-flow-1"></a></p>
+<h3>先画边，再走边</h3>
+<p><strong>源码事实</strong>　减号把节点和动作名交给条件转移对象，右移运算符再调用 next，把动作名和目标节点写进 successors。运行时，get_next_node 用当前动作查这张表。</p>
+<p>源码　<a href="sources.html#src-flow-E2">pocketflow/__init__.py · L6–8</a>　·　<a href="sources.html#src-flow-E3">pocketflow/__init__.py · L17–24</a>　·　<a href="sources.html#src-flow-E4">pocketflow/__init__.py · L39–45</a></p>
+<p><a id="point-flow-2"></a></p>
+<h3>谁保留数据，谁推动流程</h3>
+<p><strong>源码事实</strong>　Flow 从起点的浅拷贝开始。每轮把同一个参数字典交给当前节点，调用节点的 _run，再浅拷贝选出的后继。各轮都收到同一个 shared，因此第二轮可以继续向 trace 追加内容。浅拷贝不会自动复制所有嵌套对象。</p>
+<p>源码　<a href="sources.html#src-flow-E1">pocketflow/__init__.py · L12–16</a>　·　<a href="sources.html#src-flow-E5">pocketflow/__init__.py · L46–51</a></p>
+<p><a id="point-flow-3"></a></p>
+<h3>把最后一轮的动作交回调用者</h3>
+<p><strong>条件推断</strong>　第一轮的 pass 选择 passed。第二轮 Finish 返回 default，覆盖 last_action。终点没有后继，_orch 交出最后的 default。公开 run 调用 Flow._run，后者把这个结果交给默认 Flow.post 原样返回。子类若覆写 post，公开结果就可能不同。</p>
+<p>源码　<a href="sources.html#src-flow-E1">pocketflow/__init__.py · L12–16</a>　·　<a href="sources.html#src-flow-E4">pocketflow/__init__.py · L39–45</a>　·　<a href="sources.html#src-flow-E5">pocketflow/__init__.py · L46–51</a></p>
+<p><a id="point-flow-4"></a></p>
+<h3>路由的默认值与返回的原值</h3>
+<p><strong>条件推断</strong>　查表时使用 action or 'default'。若末节点返回空字符串且没有后继，查表使用 default，last_action 里却仍然是空字符串。此时默认 Flow.post 会交回空字符串。有后继表但键未命中时会发出警告。</p>
+<p>源码　<a href="sources.html#src-flow-E4">pocketflow/__init__.py · L39–45</a>　·　<a href="sources.html#src-flow-E5">pocketflow/__init__.py · L46–51</a></p>
+<h3>教学示例</h3>
+<pre><code class="language-python"><span class="kn">from</span><span class="w"> </span><span class="nn">pocketflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">Node</span><span class="p">,</span> <span class="n">Flow</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Decide</span><span class="p">(</span><span class="n">Node</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">prep</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">shared</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">shared</span><span class="p">[</span><span class="s2">"score"</span><span class="p">]</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">post</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">shared</span><span class="p">,</span> <span class="n">prep_res</span><span class="p">,</span> <span class="n">exec_res</span><span class="p">):</span>
+        <span class="n">shared</span><span class="p">[</span><span class="s2">"trace"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">"decide"</span><span class="p">)</span>
+        <span class="k">return</span> <span class="s2">"pass"</span> <span class="k">if</span> <span class="n">prep_res</span> <span class="o">&gt;=</span> <span class="mi">60</span> <span class="k">else</span> <span class="s2">"fail"</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Finish</span><span class="p">(</span><span class="n">Node</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">label</span><span class="p">):</span>
+        <span class="nb">super</span><span class="p">()</span><span class="o">.</span><span class="fm">__init__</span><span class="p">()</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">label</span> <span class="o">=</span> <span class="n">label</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">post</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">shared</span><span class="p">,</span> <span class="n">prep_res</span><span class="p">,</span> <span class="n">exec_res</span><span class="p">):</span>
+        <span class="n">shared</span><span class="p">[</span><span class="s2">"trace"</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">label</span><span class="p">)</span>
+        <span class="k">return</span> <span class="s2">"default"</span>
+
+
+<span class="k">if</span> <span class="vm">__name__</span> <span class="o">==</span> <span class="s2">"__main__"</span><span class="p">:</span>
+    <span class="n">decide</span> <span class="o">=</span> <span class="n">Decide</span><span class="p">()</span>
+    <span class="n">passed</span> <span class="o">=</span> <span class="n">Finish</span><span class="p">(</span><span class="s2">"passed"</span><span class="p">)</span>
+    <span class="n">failed</span> <span class="o">=</span> <span class="n">Finish</span><span class="p">(</span><span class="s2">"failed"</span><span class="p">)</span>
+    <span class="n">decide</span> <span class="o">-</span> <span class="s2">"pass"</span> <span class="o">&gt;&gt;</span> <span class="n">passed</span>
+    <span class="n">decide</span> <span class="o">-</span> <span class="s2">"fail"</span> <span class="o">&gt;&gt;</span> <span class="n">failed</span>
+    <span class="n">flow</span> <span class="o">=</span> <span class="n">Flow</span><span class="p">(</span><span class="n">start</span><span class="o">=</span><span class="n">decide</span><span class="p">)</span>
+    <span class="n">shared</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"score"</span><span class="p">:</span> <span class="mi">82</span><span class="p">,</span> <span class="s2">"trace"</span><span class="p">:</span> <span class="p">[]}</span>
+    <span class="k">assert</span> <span class="n">flow</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">shared</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"default"</span>
+    <span class="k">assert</span> <span class="n">shared</span><span class="p">[</span><span class="s2">"trace"</span><span class="p">]</span> <span class="o">==</span> <span class="p">[</span><span class="s2">"decide"</span><span class="p">,</span> <span class="s2">"passed"</span><span class="p">]</span>
+    <span class="nb">print</span><span class="p">(</span><span class="n">shared</span><span class="p">)</span>
+</code></pre>
+<p><strong>预期行为</strong>　82 ≥ 60，第一次写入 decide，沿 pass 到达 passed。终点写入 passed 后返回 default。预期 trace 为 ['decide', 'passed']，flow.run(shared) 为 'default'。</p>
+<h3>自测</h3>
+<p>把分数改成 35，路径和结果如何变化？</p>
+<blockquote>
+<p><strong>参考思路</strong>　走 fail，路径变成 ['decide', 'failed']。两个终点都返回 default，公开结果保持不变。同步修改路径断言。</p>
+</blockquote>
+<h3>面试追问</h3>
+<p>若删除 pass 这条边却保留 fail，82 会怎样？</p>
+<blockquote>
+<p><strong>参考思路</strong>　有后继表却没有 pass 键，查找会警告并结束。最后一次动作仍为 pass，默认 Flow 会返回它。</p>
+</blockquote>
+<h3>独立探索</h3>
+<p>怎样验证节点副本和共享状态能否隔离？</p>
+<blockquote>
+<p><strong>参考思路</strong>　从 _orch 的 copy.copy 进入。给模板节点加列表，在 post 中分别修改列表、实例标量和 shared。对照模板和副本，检查列表与共享字典能否观察到写入。</p>
+</blockquote>
+<h3>回顾</h3>
+<p>节点的动作决定下一站。循环只保留最后一次动作，默认收尾逻辑再把它交回给公开调用者。</p>
+<p>选读　沿 BatchFlow._run 找出传给 post 的第三个参数，检查能否直接套用单次 Flow 的返回规则。</p>
+<p><a href="index.html">返回学习指南</a>　·　<a href="sources.html">查阅源码</a></p>
+</article>
+<footer><a href="01.html"><small>← 上一页</small>计算得到 14，调用者为什么拿到 done？</a><a href="03.html"><small>下一页 →</small>三条数据会触发几次写回？</a></footer></main></body></html>

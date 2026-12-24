@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>三条数据会触发几次写回？ · PocketFlow · Repo2Book</title><link rel="stylesheet" href="../assets/reader.css"></head>
+<body><a class="skip" href="#main">跳到正文</a>
+<aside><a class="brand" href="index.html"><svg viewBox="0 0 34 32" width="32" height="30" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5Q9 3 17 9Q25 3 32 5V25Q25 23 17 29Q9 23 2 25ZM17 9V29M7 11L12 14L7 17M21 18H27"/></svg>Repo2Book</a>
+<div class="book">PocketFlow</div>
+<nav class="rail" aria-label="全书目录"><a  href="index.html"><span>导读</span>学习指南</a><a  href="01.html"><span>01</span>计算得到 14，调用者为什么拿到 done？</a><a  href="02.html"><span>02</span>分数是 82，为什么最后返回 default？</a><a aria-current="page" href="03.html"><span>03</span>三条数据会触发几次写回？</a><a  href="sources.html"><span>附录</span>源码索引</a></nav>
+<details class="mobile"><summary>全书目录</summary><nav aria-label="展开目录"><a  href="index.html"><span>导读</span>学习指南</a><a  href="01.html"><span>01</span>计算得到 14，调用者为什么拿到 done？</a><a  href="02.html"><span>02</span>分数是 82，为什么最后返回 default？</a><a aria-current="page" href="03.html"><span>03</span>三条数据会触发几次写回？</a><a  href="sources.html"><span>附录</span>源码索引</a></nav></details>
+<div class="version">源码快照　f74d023f9360</div></aside>
+<main id="main"><header><b>第 03 章</b>
+<span>系统掌握　/　STANDARD</span>
+<a href="../book/03.md">Markdown ↗</a></header>
+<article><h1>三条数据会触发几次写回？</h1>
+<blockquote>
+<p><strong>学完这一章</strong>　辨认批处理的重复边界，预测中途失败的后果。</p>
+</blockquote>
+<p><a id="topic-batch"></a></p>
+<h2>批处理 · 系统掌握</h2>
+<p>前置知识　<a href="01.html#topic-node">节点协议</a></p>
+<p>一张清单只领一次，逐项加工，最后一次性交回整张结果。哪一步重复执行，决定了重试会重做多少工作。</p>
+<blockquote>
+<p><strong>补一课</strong>　列表推导式按输入次序求值。每一项产生的值依次进入新列表。</p>
+</blockquote>
+<p><a id="point-batch-1"></a></p>
+<h3>替换一个环节就能处理一批输入</h3>
+<p><strong>源码事实</strong>　BatchNode 覆写 _exec，逐项调用父类的 _exec，外层仍只调用一次 prep 和一次 post。输入为空时，推导式得到空列表。</p>
+<p>源码　<a href="sources.html#src-batch-E1">pocketflow/__init__.py · L36–37</a>　·　<a href="sources.html#src-batch-E3">pocketflow/__init__.py · L9–16</a></p>
+<p><a id="point-batch-2"></a></p>
+<h3>失败的影响范围</h3>
+<p><strong>条件推断</strong>　若第二项用尽尝试且默认回退重新抛错，列表无法构造完成，第三项不会开始，外层 post 也不会运行。第一项若有副作用，代码没有提供回滚。</p>
+<p>源码　<a href="sources.html#src-batch-E1">pocketflow/__init__.py · L36–37</a>　·　<a href="sources.html#src-batch-E2">pocketflow/__init__.py · L26–34</a>　·　<a href="sources.html#src-batch-E3">pocketflow/__init__.py · L9–16</a></p>
+<h3>教学示例</h3>
+<pre><code class="language-python"><span class="kn">from</span><span class="w"> </span><span class="nn">pocketflow</span><span class="w"> </span><span class="kn">import</span> <span class="n">BatchNode</span>
+
+<span class="k">class</span><span class="w"> </span><span class="nc">Squares</span><span class="p">(</span><span class="n">BatchNode</span><span class="p">):</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">prep</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">s</span><span class="p">):</span> <span class="k">return</span> <span class="n">s</span><span class="p">[</span><span class="s2">"xs"</span><span class="p">]</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">exec</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span> <span class="k">return</span> <span class="n">x</span> <span class="o">*</span> <span class="n">x</span>
+    <span class="k">def</span><span class="w"> </span><span class="nf">post</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">s</span><span class="p">,</span> <span class="n">xs</span><span class="p">,</span> <span class="n">ys</span><span class="p">):</span>
+        <span class="n">s</span><span class="p">[</span><span class="s2">"writes"</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+        <span class="k">return</span> <span class="n">ys</span>
+
+<span class="n">s</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"xs"</span><span class="p">:</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">],</span> <span class="s2">"writes"</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span>
+<span class="nb">print</span><span class="p">(</span><span class="n">Squares</span><span class="p">()</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">s</span><span class="p">),</span> <span class="n">s</span><span class="p">[</span><span class="s2">"writes"</span><span class="p">])</span>
+</code></pre>
+<p><strong>预期行为</strong>　三个输入顺序得到 4、9、16。写回只做一次，预期打印 [4, 9, 16] 1。</p>
+<h3>自测</h3>
+<p>输入空列表时，writes 是多少？</p>
+<blockquote>
+<p><strong>参考思路</strong>　仍然是 1。计算不产生元素，结果列表为空，收尾照常进行。</p>
+</blockquote>
+<h3>面试追问</h3>
+<p>第二项临时失败，第一项会重做吗？</p>
+<blockquote>
+<p><strong>参考思路</strong>　单项重试留在父类的 _exec 内部，第一项不会因这次重试重新计算。</p>
+</blockquote>
+<h3>独立探索</h3>
+<p>怎样比较两种异步批处理？</p>
+<blockquote>
+<p><strong>参考思路</strong>　在同一入口文件里查找 AsyncBatchNode 与 AsyncParallelBatchNode，记录每项开始和完成的时刻，用慢任务排在前面的输入对照重叠情况。</p>
+</blockquote>
+<h3>回顾</h3>
+<p>看清重复的是 _exec 里的单项计算，就能预测尝试次数、最终列表以及写回次数。</p>
+<p>选读　进一步比较批量节点和批量工作流，画出各自重复的调用边界。</p>
+<p><a href="index.html">返回学习指南</a>　·　<a href="sources.html">查阅源码</a></p>
+</article>
+<footer><a href="02.html"><small>← 上一页</small>分数是 82，为什么最后返回 default？</a><a href="sources.html"><small>下一页 →</small>源码索引</a></footer></main></body></html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 16 章 · Repo2Book PocketFlow</title><style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;color:#182433;background:#f4f6f9}
+*{box-sizing:border-box} body{margin:0} a{color:#2465ab;text-decoration:none}a:hover{text-decoration:underline}
+header{height:64px;background:#fff;border-bottom:1px solid #e1e7ef;display:flex;align-items:center;justify-content:space-between;padding:0 25px;position:sticky;top:0;z-index:1}
+.brand{font-weight:750;font-size:18px;letter-spacing:.1px}.tag{font-size:12px;color:#64748b}
+.main{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1440px;margin:0 auto;min-height:calc(100vh - 64px)}
+nav{background:#fff;border-right:1px solid #e1e7ef;padding:27px 19px}nav a{display:block;padding:11px 13px;margin:5px 0;border-radius:8px;font-size:14px}nav a.current{background:#e9f1ff;font-weight:650}
+article{width:min(850px,calc(100% - 64px));margin:30px auto 85px;background:#fff;padding:40px 55px;border-radius:12px;box-shadow:0 2px 14px #152b4410;line-height:1.9}
+article h1{font-size:29px;line-height:1.3;margin-top:5px}article h2{margin-top:37px;font-size:21px;border-bottom:1px solid #ecf0f4;padding-bottom:6px}article h3{font-size:17px}article p,article li{font-size:15px}article blockquote{border-left:4px solid #8caee0;background:#f3f7fe;padding:3px 16px;margin:17px 0;color:#42566c}article code{background:#f1f5f9;padding:2px 5px;border-radius:4px;font-size:.92em}article pre{overflow:auto;background:#13243b;color:#e5edf8;padding:18px 20px;border-radius:8px;line-height:1.55}article pre code{padding:0;background:transparent;color:inherit}article table{border-collapse:collapse;width:100%;font-size:14px}article td,article th{border:1px solid #dce3ed;padding:8px 11px;text-align:left}article th{background:#f0f4f8}
+.notice{background:#eef6ff;padding:16px 19px;border-radius:9px;color:#335679;font-size:14px}img.diagram{display:block;width:100%;margin:20px 0;border:1px solid #e4e9f0;border-radius:10px}
+@media(max-width:850px){.main{display:block}nav{border-right:0;border-bottom:1px solid #ddd;padding:15px}article{width:calc(100% - 18px);padding:22px 16px;margin:10px auto}header{padding:0 16px} }
+</style></head><body><header><div class="brand">Repo2Book / PocketFlow</div><div class="tag">源码精通 · Deep · zh-CN</div></header><div class="main"><nav><div class="tag">章节导航</div><a class="" href="index.html">全部目录</a><a class="" href="04.html">04 · BaseNode 生命周期</a><a class="" href="09.html">09 · Flow 调度器</a><a class="current" href="16.html">16 · 异步批处理</a></nav><article><div class="notice">这是 24 章教材的样板交付：当前仅完成 04、09、16 三章教学正文。源码引用固定到同一 Commit；示例尚未在官方运行时集成测试。</div><h1>第 16 章：异步批处理——顺序 await 与 asyncio.gather 的真实差异</h1>
+<blockquote>
+<p>状态：示例章节（较完整）；版本：<code>f74d023f93607b8c3268133339a5e532a949898c</code>；核心证据：<a href="https://github.com/The-Pocket/PocketFlow/blob/f74d023f93607b8c3268133339a5e532a949898c/pocketflow/__init__.py#L76-L99"><code>AsyncBatchNode</code>、<code>AsyncParallelBatchNode</code> 与两个 BatchFlow</a>。</p>
+</blockquote>
+<p><strong>学习目标</strong>：区分 AsyncBatchNode、AsyncParallelBatchNode、AsyncBatchFlow、AsyncParallelBatchFlow；预测执行顺序及结果列表；了解并发任务访问共享状态的潜在风险。</p>
+<h2>16.1 异步并不必然等于并发</h2>
+<p>PocketFlow 有两个不同维度：单个 Node 对多个输入执行 <code>exec_async()</code>，以及一整条 Flow 按不同参数重复运行。</p>
+<table>
+<thead>
+<tr>
+<th>类型</th>
+<th>重复的工作单元</th>
+<th>当前源码执行方式</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>AsyncBatchNode</code></td>
+<td>单个节点的 <code>exec_async(item)</code></td>
+<td>循环逐个 <code>await</code></td>
+</tr>
+<tr>
+<td><code>AsyncParallelBatchNode</code></td>
+<td>单个节点的 <code>exec_async(item)</code></td>
+<td><code>asyncio.gather</code> 并发等待</td>
+</tr>
+<tr>
+<td><code>AsyncBatchFlow</code></td>
+<td>整条 Flow（不同 Params）</td>
+<td>逐次 <code>await _orch_async</code></td>
+</tr>
+<tr>
+<td><code>AsyncParallelBatchFlow</code></td>
+<td>整条 Flow（不同 Params）</td>
+<td><code>asyncio.gather</code> 并发等待</td>
+</tr>
+</tbody>
+</table>
+<p>以上关系来自核心类方法实现，而不只是一组相似名称。</p>
+<h2>16.2 阅读 AsyncBatchNode 的执行协议</h2>
+<p><code>AsyncBatchNode._exec(items)</code> 逐项调用父类的异步 <code>_exec</code>，所以每一项仍然享有 <code>AsyncNode</code> 自己的重试 / fallback 协议。它不是仅仅把整个批次封装成一次大函数。</p>
+<p>并发版则对每个元素创建一个待等待的异步执行，再把它们交给 <code>asyncio.gather()</code>。<strong>并发主要适合 I/O 等待场景</strong>，并不意味着 CPU 密集型 Python 代码会自动多核并行。参见 <a href="https://the-pocket.github.io/PocketFlow/core_abstraction/parallel.html">官方并发文档</a>。</p>
+<h2>16.3 一个不需要外部 API 的练习</h2>
+<p>以下代码是为教材编写的示范，不是官方原文；安装 PocketFlow 后可以运行。</p>
+<pre><code class="language-python">import asyncio
+from pocketflow import AsyncParallelBatchNode, AsyncFlow
+
+class Fetch(AsyncParallelBatchNode):
+    async def prep_async(self, shared):
+        return shared[&quot;items&quot;]
+
+    async def exec_async(self, item):
+        await asyncio.sleep(0.01)
+        return item * 10
+
+    async def post_async(self, shared, prep_res, exec_res):
+        shared[&quot;results&quot;] = exec_res
+        return &quot;default&quot;
+
+async def main():
+    shared = {&quot;items&quot;: [3, 1, 2]}
+    await AsyncFlow(start=Fetch()).run_async(shared)
+    assert shared[&quot;results&quot;] == [30, 10, 20]
+
+asyncio.run(main())
+</code></pre>
+<p>运行结果列表保持输入顺序。这里不是因为任务一个接一个完成，而是 <code>asyncio.gather()</code> 的结果顺序与传入的 awaitable 顺序一致。</p>
+<h2>16.4 并发不是免费的</h2>
+<p>这一实现没有天然提供以下生产能力：</p>
+<ul>
+<li><strong>并发数上限</strong>：大批量任务可能一次创建大量并发调用，应在业务层用信号量等机制控制。</li>
+<li><strong>自动限流与重试退避策略</strong>：每项有基础 <code>wait</code> 重试等待，但没有全局速率限制或指数退避。</li>
+<li><strong>事务隔离</strong>：AsyncParallelBatchFlow 下多个工作单元都可能访问同一个 <code>shared</code>。如果多个协程读写同一个键，会出现竞态或结果覆盖风险。</li>
+<li><strong>完善的失败策略</strong>：<code>gather</code> 的异常传播、其他任务是否继续运行、取消与补偿，需要在业务中明确设计，不能假设框架已经处理完毕。</li>
+</ul>
+<p>尤其要区分<strong>并发节点批处理</strong>与<strong>并发整条 Flow</strong>：后者更容易出现不同流程对共享字典的写入冲突。</p>
+<h2>16.5 练习</h2>
+<ol>
+<li>将 <code>Fetch</code> 的基类改成 <code>AsyncBatchNode</code>，比较两种情况下执行方式的差别。</li>
+<li>把 <code>sleep(0.01)</code> 改成按元素变化的等待时长，推断为什么并发版的结果列表仍然保持 <code>[30, 10, 20]</code>。</li>
+<li>编写并发整条 Flow 的示例，使每个任务向 <code>shared['results'][task_id]</code> 写入结果，避免所有任务都覆盖 <code>shared['result']</code>。</li>
+</ol>
+<p><strong>答案要点</strong>：第 1 题切换为顺序 <code>await</code>；第 2 题结果按 <code>gather</code> 参数顺序排列；第 3 题必须为每项提供稳定且唯一的 <code>task_id</code>，并且根据实际执行与访问模式评估并发安全。</p>
+<p><strong>掌握标准</strong>：能画出四类异步批处理的调用差异，并能说清楚为什么 <code>async</code>、<code>并发</code>、<code>并行</code>、<code>隔离</code> 不是一回事。</p>
+</article></div></body></html>

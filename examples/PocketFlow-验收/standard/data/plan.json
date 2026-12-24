@@ -1,0 +1,37 @@
+{
+  "chapters": [
+    {
+      "title": "计算得到 14，调用者为什么拿到 done？",
+      "goal": "分清计算值、共享状态和下一步的信号。",
+      "topics": [
+        {
+          "id": "node",
+          "depth": "standard",
+          "question": "计算得到 14，调用者为什么拿到 done？"
+        }
+      ]
+    },
+    {
+      "title": "分数是 82，为什么最后返回 default？",
+      "goal": "画出两轮调度，沿公开入口核对结果。",
+      "topics": [
+        {
+          "id": "flow",
+          "depth": "standard",
+          "question": "分数是 82，为什么最后返回 default？"
+        }
+      ]
+    },
+    {
+      "title": "三条数据会触发几次写回？",
+      "goal": "辨认批处理的重复边界，预测中途失败的后果。",
+      "topics": [
+        {
+          "id": "batch",
+          "depth": "standard",
+          "question": "三条数据会触发几次写回？"
+        }
+      ]
+    }
+  ]
+}

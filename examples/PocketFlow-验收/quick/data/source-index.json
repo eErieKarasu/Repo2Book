@@ -1,0 +1,71 @@
+{
+  "node": {
+    "E1": {
+      "version": "f74d023f93607b8c3268133339a5e532a949898c",
+      "path": "pocketflow/__init__.py",
+      "start": 9,
+      "end": 16,
+      "text": "    def prep(self,shared): pass\n    def exec(self,prep_res): pass\n    def post(self,shared,prep_res,exec_res): pass\n    def _exec(self,prep_res): return self.exec(prep_res)\n    def _run(self,shared): p=self.prep(shared); e=self._exec(p); return self.post(shared,p,e)\n    def run(self,shared): \n        if self.successors: warnings.warn(\"Node won't run successors. Use Flow.\")  \n        return self._run(shared)"
+    }
+  },
+  "flow": {
+    "E2": {
+      "version": "f74d023f93607b8c3268133339a5e532a949898c",
+      "path": "pocketflow/__init__.py",
+      "start": 6,
+      "end": 8,
+      "text": "    def next(self,node,action=\"default\"):\n        if action in self.successors: warnings.warn(f\"Overwriting successor for action '{action}'\")\n        self.successors[action]=node; return node"
+    },
+    "E3": {
+      "version": "f74d023f93607b8c3268133339a5e532a949898c",
+      "path": "pocketflow/__init__.py",
+      "start": 17,
+      "end": 24,
+      "text": "    def __rshift__(self,other): return self.next(other)\n    def __sub__(self,action):\n        if isinstance(action,str): return _ConditionalTransition(self,action)\n        raise TypeError(\"Action must be a string\")\n\nclass _ConditionalTransition:\n    def __init__(self,src,action): self.src,self.action=src,action\n    def __rshift__(self,tgt): return self.src.next(tgt,self.action)"
+    },
+    "E4": {
+      "version": "f74d023f93607b8c3268133339a5e532a949898c",
+      "path": "pocketflow/__init__.py",
+      "start": 39,
+      "end": 45,
+      "text": "class Flow(BaseNode):\n    def __init__(self,start=None): super().__init__(); self.start_node=start\n    def start(self,start): self.start_node=start; return start\n    def get_next_node(self,curr,action):\n        nxt=curr.successors.get(action or \"default\")\n        if not nxt and curr.successors: warnings.warn(f\"Flow ends: '{action}' not found in {list(curr.successors)}\")\n        return nxt"
+    },
+    "E1": {
+      "version": "f74d023f93607b8c3268133339a5e532a949898c",
+      "path": "pocketflow/__init__.py",
+      "start": 12,
+      "end": 16,
+      "text": "    def _exec(self,prep_res): return self.exec(prep_res)\n    def _run(self,shared): p=self.prep(shared); e=self._exec(p); return self.post(shared,p,e)\n    def run(self,shared): \n        if self.successors: warnings.warn(\"Node won't run successors. Use Flow.\")  \n        return self._run(shared)"
+    },
+    "E5": {
+      "version": "f74d023f93607b8c3268133339a5e532a949898c",
+      "path": "pocketflow/__init__.py",
+      "start": 46,
+      "end": 51,
+      "text": "    def _orch(self,shared,params=None):\n        curr,p,last_action =copy.copy(self.start_node),(params or {**self.params}),None\n        while curr: curr.set_params(p); last_action=curr._run(shared); curr=copy.copy(self.get_next_node(curr,last_action))\n        return last_action\n    def _run(self,shared): p=self.prep(shared); o=self._orch(shared); return self.post(shared,p,o)\n    def post(self,shared,prep_res,exec_res): return exec_res"
+    }
+  },
+  "batch": {
+    "E1": {
+      "version": "f74d023f93607b8c3268133339a5e532a949898c",
+      "path": "pocketflow/__init__.py",
+      "start": 36,
+      "end": 37,
+      "text": "class BatchNode(Node):\n    def _exec(self,items): return [super(BatchNode,self)._exec(i) for i in (items or [])]"
+    },
+    "E3": {
+      "version": "f74d023f93607b8c3268133339a5e532a949898c",
+      "path": "pocketflow/__init__.py",
+      "start": 9,
+      "end": 16,
+      "text": "    def prep(self,shared): pass\n    def exec(self,prep_res): pass\n    def post(self,shared,prep_res,exec_res): pass\n    def _exec(self,prep_res): return self.exec(prep_res)\n    def _run(self,shared): p=self.prep(shared); e=self._exec(p); return self.post(shared,p,e)\n    def run(self,shared): \n        if self.successors: warnings.warn(\"Node won't run successors. Use Flow.\")  \n        return self._run(shared)"
+    },
+    "E2": {
+      "version": "f74d023f93607b8c3268133339a5e532a949898c",
+      "path": "pocketflow/__init__.py",
+      "start": 26,
+      "end": 34,
+      "text": "class Node(BaseNode):\n    def __init__(self,max_retries=1,wait=0): super().__init__(); self.max_retries,self.wait=max_retries,wait\n    def exec_fallback(self,prep_res,exc): raise exc\n    def _exec(self,prep_res):\n        for self.cur_retry in range(self.max_retries):\n            try: return self.exec(prep_res)\n            except Exception as e:\n                if self.cur_retry==self.max_retries-1: return self.exec_fallback(prep_res,e)\n                if self.wait>0: time.sleep(self.wait)"
+    }
+  }
+}

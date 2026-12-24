@@ -1,0 +1,63 @@
+{
+  "status": "completed",
+  "stage": "export",
+  "time": "2026-12-24T02:56:58+00:00",
+  "version": "f74d023f93607b8c3268133339a5e532a949898c",
+  "depth": "deep",
+  "plan": [
+    "计算得到 14，调用者为什么拿到 done？",
+    "分数是 82，为什么最后返回 default？",
+    "三条数据会触发几次写回？"
+  ],
+  "visible_chapters": [
+    1,
+    2,
+    3
+  ],
+  "planned": {
+    "node": "deep",
+    "flow": "deep",
+    "batch": "deep"
+  },
+  "covered": {
+    "node": "deep",
+    "flow": "deep",
+    "batch": "deep"
+  },
+  "omitted_topics": [],
+  "missing": [],
+  "changes": {
+    "node": "new",
+    "flow": "new",
+    "batch": "new"
+  },
+  "errors": [],
+  "unverified": [
+    "未执行项目代码与教材示例，输出均为教学预期。",
+    "这是一份验收样本。教学与审稿应答为预先编写，检索、证据定位、校验和导出由程序实际完成。",
+    "本次只研究同步节点、分支调度与批处理，未审查异步实现及全部示例。"
+  ],
+  "excluded": {
+    "sensitive": 18,
+    "empty-or-binary": 51,
+    "non-utf8": 1,
+    "large": 3
+  },
+  "scope": {
+    "files": 464,
+    "cited_files": [
+      "pocketflow/__init__.py"
+    ],
+    "method": "按文本与行范围检索。未全面解析语法、动态调用和运行依赖。"
+  },
+  "model": {
+    "calls": 15,
+    "this_run": 15,
+    "budget": 180,
+    "models": [
+      "offline-fixture/curated-pocketflow"
+    ],
+    "reported_usage": {},
+    "calls_with_usage": 0
+  }
+}

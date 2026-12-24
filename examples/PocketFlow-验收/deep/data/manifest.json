@@ -1,0 +1,23 @@
+{
+  "version": "f74d023f93607b8c3268133339a5e532a949898c",
+  "source": "The-Pocket/PocketFlow",
+  "files": {
+    "assets/path.svg": "8636e9dbaf375040ab5d299bf6eef706e4ce0a9fdda9ab28f95e21ecaa7026d5",
+    "assets/reader.css": "c326e1539fc6fdc13fe24bb2ea7ddc1116e5f8e691e7c6bbb2790a35847446dc",
+    "book/01.md": "efe119990934d3e8c814c6d1bdc213c1e007f168e55dfde57542ad8f21d18dd3",
+    "book/02.md": "c3bba19505e3daefa7bc985018b658d7bacbf45244e47649d3be368419bc1e3b",
+    "book/03.md": "ed177f061c07388226f8a5040dce447658df5081d4307b33a1504b69a2528cb5",
+    "book/index.md": "a1fa691b529642b6a688c3c07ecbf1680a8fd00aab6909bce311bb4ee0a0a466",
+    "book/sources.md": "cac46b4d096b606dd6aa0b17df2c7b6911322042df8eebbdf60af4449223c893",
+    "data/edition.json": "265bf04c6db90fe034aea8b52ab2e803b633dbac5cbf1d6076c603eccebb939a",
+    "data/knowledge.json": "68c2d1bc830c8afd74308ca31f26b6a719fe1009a73930c930abc01d0955837c",
+    "data/plan.json": "55e24c685df33aa5f6ab7cc2e310ec78362b20e7eea9bd32ed2fca1b19bfa8f4",
+    "data/quality-report.json": "b9886488b01285b723bbb2311d8422b315c57772646f174ff86fd7fc1b6d5d41",
+    "data/source-index.json": "c663a250a771e2b74b4f4847ab656c19e21ed7ba61b8754a5c5582e883336501",
+    "site/01.html": "b1ccbde1c3cad8e6c0cd071f313918c08a2b2d654f7118e4bc8c4fae84faa17d",
+    "site/02.html": "e4a49f827a43023ac800381b23cd3fd8afb6ea801c19bd66a6c057c7cb9a9041",
+    "site/03.html": "d9af9fd3da5679cae89ee05bdbba8e40d6314fe3cf689113ad16174e8ceddaba",
+    "site/index.html": "5585cddd05adecc480c47ec9cb5599a570c603642406c5c63efe31d5608a9ab1",
+    "site/sources.html": "57950655018420d27c92e39d2acd4a2e37593ea6ecb359f5a5a8d07977354289"
+  }
+}

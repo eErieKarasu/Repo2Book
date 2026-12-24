@@ -1,0 +1,107 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>第 04 章 · Repo2Book PocketFlow</title><style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;color:#182433;background:#f4f6f9}
+*{box-sizing:border-box} body{margin:0} a{color:#2465ab;text-decoration:none}a:hover{text-decoration:underline}
+header{height:64px;background:#fff;border-bottom:1px solid #e1e7ef;display:flex;align-items:center;justify-content:space-between;padding:0 25px;position:sticky;top:0;z-index:1}
+.brand{font-weight:750;font-size:18px;letter-spacing:.1px}.tag{font-size:12px;color:#64748b}
+.main{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1440px;margin:0 auto;min-height:calc(100vh - 64px)}
+nav{background:#fff;border-right:1px solid #e1e7ef;padding:27px 19px}nav a{display:block;padding:11px 13px;margin:5px 0;border-radius:8px;font-size:14px}nav a.current{background:#e9f1ff;font-weight:650}
+article{width:min(850px,calc(100% - 64px));margin:30px auto 85px;background:#fff;padding:40px 55px;border-radius:12px;box-shadow:0 2px 14px #152b4410;line-height:1.9}
+article h1{font-size:29px;line-height:1.3;margin-top:5px}article h2{margin-top:37px;font-size:21px;border-bottom:1px solid #ecf0f4;padding-bottom:6px}article h3{font-size:17px}article p,article li{font-size:15px}article blockquote{border-left:4px solid #8caee0;background:#f3f7fe;padding:3px 16px;margin:17px 0;color:#42566c}article code{background:#f1f5f9;padding:2px 5px;border-radius:4px;font-size:.92em}article pre{overflow:auto;background:#13243b;color:#e5edf8;padding:18px 20px;border-radius:8px;line-height:1.55}article pre code{padding:0;background:transparent;color:inherit}article table{border-collapse:collapse;width:100%;font-size:14px}article td,article th{border:1px solid #dce3ed;padding:8px 11px;text-align:left}article th{background:#f0f4f8}
+.notice{background:#eef6ff;padding:16px 19px;border-radius:9px;color:#335679;font-size:14px}img.diagram{display:block;width:100%;margin:20px 0;border:1px solid #e4e9f0;border-radius:10px}
+@media(max-width:850px){.main{display:block}nav{border-right:0;border-bottom:1px solid #ddd;padding:15px}article{width:calc(100% - 18px);padding:22px 16px;margin:10px auto}header{padding:0 16px} }
+</style></head><body><header><div class="brand">Repo2Book / PocketFlow</div><div class="tag">源码精通 · Deep · zh-CN</div></header><div class="main"><nav><div class="tag">章节导航</div><a class="" href="index.html">全部目录</a><a class="current" href="04.html">04 · BaseNode 生命周期</a><a class="" href="09.html">09 · Flow 调度器</a><a class="" href="16.html">16 · 异步批处理</a></nav><article><div class="notice">这是 24 章教材的样板交付：当前仅完成 04、09、16 三章教学正文。源码引用固定到同一 Commit；示例尚未在官方运行时集成测试。</div><img class="diagram" src="../assets/node-lifecycle.svg" alt="Node 生命周期图"><h1>第 04 章：BaseNode——三个阶段如何构成执行协议</h1>
+<blockquote>
+<p>状态：示例章节（较完整）；源码版本：<code>f74d023f93607b8c3268133339a5e532a949898c</code>。这一章讲核心机制，不是整本教材已完成的声明。</p>
+</blockquote>
+<p><strong>学习目标</strong>：能够解释 <code>prep → exec → post</code> 的输入输出；区分数据处理结果与控制流 Action；解释单节点 <code>run()</code> 与流程级运行之间的差别。</p>
+<p><strong>前置知识</strong>：Python 类和方法覆写、字典可变性、函数返回值。</p>
+<h2>4.1 直觉模型：Node 不是普通函数</h2>
+<p>PocketFlow 把一个工作单元拆成三个相互衔接的阶段。</p>
+<ol>
+<li><code>prep(shared)</code>：根据共享状态准备本次执行所需数据，返回 <code>prep_res</code>。</li>
+<li><code>exec(prep_res)</code>：执行核心计算，返回 <code>exec_res</code>。它的接口不直接接收 <code>shared</code>。</li>
+<li><code>post(shared, prep_res, exec_res)</code>：写回结果、做清理，并返回决定后续流向的 Action。</li>
+</ol>
+<p><code>prep_res</code> 和 <code>exec_res</code> 是<strong>数据结果</strong>，但 <code>post()</code> 的最终返回值是<strong>控制信号</strong>。不能把它们混为一谈。</p>
+<p>核心依据：<a href="https://github.com/The-Pocket/PocketFlow/blob/f74d023f93607b8c3268133339a5e532a949898c/pocketflow/__init__.py#L3-L16"><code>BaseNode</code> 的方法定义和 <code>_run()</code></a>。官方的节点说明也把三阶段作为框架最小抽象。</p>
+<h2>4.2 阅读源码时要关注的不是语法，而是调用顺序</h2>
+<p>真正决定 Node 生命周期的是 <code>BaseNode._run()</code>，它先执行 <code>prep</code>，将结果交给 <code>_exec</code>，再把两个中间结果交给 <code>post</code>。</p>
+<p>调用结构：</p>
+<pre><code class="language-mermaid">flowchart TD
+    S[shared] --&gt; P[prep]
+    P --&gt;|prep_res| E[_exec → exec]
+    E --&gt;|exec_res| O[post]
+    S --&gt; O
+    O --&gt;|Action| F[Flow 的路由判断]
+</code></pre>
+<p><code>_exec</code> 是可以被子类覆写的扩展点。<code>BaseNode</code> 的默认版本直接委托给 <code>exec</code>；<code>Node</code> 则在这一层增加异常捕获和重试，所以不需要改变 <code>prep</code> 或 <code>post</code> 协议。对应 <a href="https://github.com/The-Pocket/PocketFlow/blob/f74d023f93607b8c3268133339a5e532a949898c/pocketflow/__init__.py#L12-L34"><code>BaseNode._exec</code> 与 <code>Node._exec</code></a>。</p>
+<h2>4.3 独立编写一个节点（不依赖 LLM）</h2>
+<p>下面是教学代码，不是直接复制仓库已有业务实现；可以在安装 PocketFlow 后运行。</p>
+<pre><code class="language-python">from pocketflow import Node
+
+class Double(Node):
+    def prep(self, shared):
+        return shared[&quot;number&quot;]
+
+    def exec(self, value):
+        return value * 2
+
+    def post(self, shared, prep_res, exec_res):
+        shared[&quot;result&quot;] = exec_res
+        return &quot;done&quot;
+
+shared = {&quot;number&quot;: 7}
+node = Double()
+assert node.run(shared) == &quot;done&quot;
+assert shared[&quot;result&quot;] == 14
+</code></pre>
+<p>分阶段追踪：</p>
+<table>
+<thead>
+<tr>
+<th>阶段</th>
+<th>输入</th>
+<th>返回 / 写入</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>prep</code></td>
+<td><code>shared = {'number': 7}</code></td>
+<td><code>7</code></td>
+</tr>
+<tr>
+<td><code>exec</code></td>
+<td><code>7</code></td>
+<td><code>14</code></td>
+</tr>
+<tr>
+<td><code>post</code></td>
+<td><code>shared, 7, 14</code></td>
+<td>写入 <code>shared['result'] = 14</code>，返回 <code>done</code></td>
+</tr>
+<tr>
+<td><code>run</code></td>
+<td><code>shared</code></td>
+<td>返回 <code>done</code></td>
+</tr>
+</tbody>
+</table>
+<p>特别注意：<code>run()</code> 只会运行当前节点，即使此前调用 <code>node &gt;&gt; other</code> 连接了后继，也<strong>不会自动执行后继</strong>。运行整条链应使用 <code>Flow(start=node).run(shared)</code>。见 <a href="https://github.com/The-Pocket/PocketFlow/blob/f74d023f93607b8c3268133339a5e532a949898c/pocketflow/__init__.py#L14-L16"><code>BaseNode.run</code></a> 和 <a href="https://the-pocket.github.io/PocketFlow/core_abstraction/flow.html">官方 Flow 文档</a>。</p>
+<h2>4.4 为什么要把三个阶段拆开</h2>
+<p>三阶段设计把读写共享状态的时机与核心计算隔离开，降低了重试带来的重复副作用风险。不过这更多是接口约定，而非强制安全隔离：开发者依然可以在自己的 <code>exec()</code> 中访问外部全局变量，或执行有副作用的网络请求。</p>
+<p>当第 05 章引入重试后，我们会看到：只有 <code>_exec</code> 被重复调用，<code>prep</code> 和 <code>post</code> 不会随着每次重试自动重新执行。因此，一个会修改外部业务状态的 <code>exec()</code> 需要额外的幂等性保证。</p>
+<h2>4.5 容易忽略的事实</h2>
+<ul>
+<li><code>BaseNode.prep/exec/post</code> 默认方法只是空实现，不会自动报“未实现”错误；需要由业务子类正确覆写。</li>
+<li><code>post()</code> 不返回值时，Python 的返回值是 <code>None</code>；在 <code>Flow.get_next_node()</code> 中它会通过 <code>action or 'default'</code> 被映射到默认分支。</li>
+<li><code>shared</code> 是调用方传入的对象，不是框架自动创建的数据库或持久化层。多个节点通常共享同一个字典引用。</li>
+<li>在仅运行一个节点的语境下，<code>run()</code> 的返回值不是 <code>exec_res</code>，而是 <code>post()</code> 返回的 Action。</li>
+</ul>
+<h2>4.6 练习与参考答案</h2>
+<p><strong>练习 A</strong>：把 <code>Double.post()</code> 的最后一行改成不写 <code>return</code>，调用 <code>node.run(shared)</code> 返回什么？</p>
+<p><strong>答案</strong>：返回 <code>None</code>。如果将节点放入 <code>Flow</code> 中并存在默认后继，则路由器按默认 Action 寻找后继。</p>
+<p><strong>练习 B</strong>：为 <code>Double</code> 增加一个统计 <code>exec()</code> 调用次数的计数器；如果 <code>prep()</code> 抛异常，会进入 Node 的重试逻辑吗？</p>
+<p><strong>答案</strong>：不会。<code>Node._exec()</code> 只包围 <code>exec()</code> 调用，<code>prep()</code> 在 <code>_exec()</code> 之前执行。</p>
+<p><strong>本章检查点</strong>：无需查看源码，能够画出三阶段协议，并正确区分 <code>exec_res</code> 与 <code>post</code> Action，即达到本章最低掌握标准。</p>
+</article></div></body></html>

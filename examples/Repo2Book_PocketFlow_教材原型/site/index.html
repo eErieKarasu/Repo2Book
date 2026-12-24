@@ -1,0 +1,78 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>全书规划 · Repo2Book PocketFlow</title><style>
+:root{font-family:system-ui,-apple-system,BlinkMacSystemFont,"Noto Sans CJK SC","Microsoft YaHei",sans-serif;color:#182433;background:#f4f6f9}
+*{box-sizing:border-box} body{margin:0} a{color:#2465ab;text-decoration:none}a:hover{text-decoration:underline}
+header{height:64px;background:#fff;border-bottom:1px solid #e1e7ef;display:flex;align-items:center;justify-content:space-between;padding:0 25px;position:sticky;top:0;z-index:1}
+.brand{font-weight:750;font-size:18px;letter-spacing:.1px}.tag{font-size:12px;color:#64748b}
+.main{display:grid;grid-template-columns:270px minmax(0,1fr);max-width:1440px;margin:0 auto;min-height:calc(100vh - 64px)}
+nav{background:#fff;border-right:1px solid #e1e7ef;padding:27px 19px}nav a{display:block;padding:11px 13px;margin:5px 0;border-radius:8px;font-size:14px}nav a.current{background:#e9f1ff;font-weight:650}
+article{width:min(850px,calc(100% - 64px));margin:30px auto 85px;background:#fff;padding:40px 55px;border-radius:12px;box-shadow:0 2px 14px #152b4410;line-height:1.9}
+article h1{font-size:29px;line-height:1.3;margin-top:5px}article h2{margin-top:37px;font-size:21px;border-bottom:1px solid #ecf0f4;padding-bottom:6px}article h3{font-size:17px}article p,article li{font-size:15px}article blockquote{border-left:4px solid #8caee0;background:#f3f7fe;padding:3px 16px;margin:17px 0;color:#42566c}article code{background:#f1f5f9;padding:2px 5px;border-radius:4px;font-size:.92em}article pre{overflow:auto;background:#13243b;color:#e5edf8;padding:18px 20px;border-radius:8px;line-height:1.55}article pre code{padding:0;background:transparent;color:inherit}article table{border-collapse:collapse;width:100%;font-size:14px}article td,article th{border:1px solid #dce3ed;padding:8px 11px;text-align:left}article th{background:#f0f4f8}
+.notice{background:#eef6ff;padding:16px 19px;border-radius:9px;color:#335679;font-size:14px}img.diagram{display:block;width:100%;margin:20px 0;border:1px solid #e4e9f0;border-radius:10px}
+@media(max-width:850px){.main{display:block}nav{border-right:0;border-bottom:1px solid #ddd;padding:15px}article{width:calc(100% - 18px);padding:22px 16px;margin:10px auto}header{padding:0 16px} }
+</style></head><body><header><div class="brand">Repo2Book / PocketFlow</div><div class="tag">源码精通 · Deep · zh-CN</div></header><div class="main"><nav><div class="tag">章节导航</div><a class="current" href="index.html">全部目录</a><a class="" href="04.html">04 · BaseNode 生命周期</a><a class="" href="09.html">09 · Flow 调度器</a><a class="" href="16.html">16 · 异步批处理</a></nav><article><div class="notice">这是 24 章教材的样板交付：当前仅完成 04、09、16 三章教学正文。源码引用固定到同一 Commit；示例尚未在官方运行时集成测试。</div><h1>《PocketFlow 源码精通》全书规划</h1>
+<p>基准仓库：<a href="https://github.com/The-Pocket/PocketFlow">https://github.com/The-Pocket/PocketFlow</a>
+固定 Commit：<code>f74d023f93607b8c3268133339a5e532a949898c</code>
+语言：简体中文；深度：Deep；目标读者：熟悉 Python 的工程师。</p>
+<blockquote>
+<p>本交付为 Repo2Book <strong>样板教材包</strong>：24 章完整规划，<strong>仅 04、09、16 三章为已写成的示例章节</strong>；其他章节尚未生成正文。</p>
+</blockquote>
+<h2>第一篇：建立全局认知</h2>
+<ul>
+<li><strong>第 01 章 · PocketFlow 的设计目标与框架定位</strong> — 定位、抽象边界、适用范围；源码范围：<code>README.md</code></li>
+<li><strong>第 02 章 · 仓库全景、依赖和核心类关系</strong> — 内核和 cookbook 分工、继承图；源码范围：<code>setup.py; pocketflow/__init__.py</code></li>
+<li><strong>第 03 章 · 从零运行第一个三节点 Flow</strong> — 基本流程与输入输出；源码范围：<code>cookbook/pocketflow-workflow/flow.py</code></li>
+</ul>
+<h2>第二篇：掌握核心执行协议</h2>
+<ul>
+<li><strong>第 04 章 · BaseNode：prep、exec、post 生命周期</strong> — 生命周期、返回值与共享状态；源码范围：<code>BaseNode</code>；<a href="../book/04-BaseNode-%E7%94%9F%E5%91%BD%E5%91%A8%E6%9C%9F.md">阅读完整示例</a></li>
+<li><strong>第 05 章 · Node：重试、异常与回退机制</strong> — 最大尝试次数、fallback、幂等；源码范围：<code>Node</code></li>
+<li><strong>第 06 章 · Action：条件分支与运算符 DSL</strong> — 运算符重载、默认 Action；源码范围：<code>_ConditionalTransition</code></li>
+<li><strong>第 07 章 · Shared Store 与 Params：两种数据传递方式</strong> — 作用域、数据流和状态修改；源码范围：<code>BaseNode.set_params; Flow._orch</code></li>
+<li><strong>第 08 章 · 继承体系、方法覆写与 Python MRO</strong> — 方法解析、覆写关系；源码范围：<code>AsyncFlow; AsyncBatchNode</code></li>
+</ul>
+<h2>第三篇：解剖工作流引擎</h2>
+<ul>
+<li><strong>第 09 章 · Flow._orch：核心调度器逐行拆解</strong> — 流程执行、状态切换、调度结果；源码范围：<code>Flow._orch</code>；<a href="../book/09-Flow-%E8%B0%83%E5%BA%A6%E5%99%A8.md">阅读完整示例</a></li>
+<li><strong>第 10 章 · 条件路由、循环、终止与状态转移</strong> — 分支和死循环风险；源码范围：<code>Flow.get_next_node</code></li>
+<li><strong>第 11 章 · Flow 嵌套与组合设计</strong> — 组合抽象和嵌套语义；源码范围：<code>Flow._run; BaseNode</code></li>
+<li><strong>第 12 章 · BatchNode 与 BatchFlow：两个层级的批处理</strong> — item 批处理与参数批处理；源码范围：<code>BatchNode; BatchFlow</code></li>
+<li><strong>第 13 章 · 异常传播、状态隔离与执行边界</strong> — 浅拷贝、异常、边界输入；源码范围：<code>Node; Flow</code></li>
+</ul>
+<h2>第四篇：异步与并发模型</h2>
+<ul>
+<li><strong>第 14 章 · AsyncNode：异步执行生命周期</strong> — await 链、异步重试；源码范围：<code>AsyncNode</code></li>
+<li><strong>第 15 章 · AsyncFlow：同步与异步节点混合调度</strong> — 混合执行、同步阻塞注意事项；源码范围：<code>AsyncFlow</code></li>
+<li><strong>第 16 章 · AsyncBatchNode 与 AsyncParallelBatchNode</strong> — 串行 vs gather；源码范围：<code>AsyncBatchNode; AsyncParallelBatchNode</code>；<a href="../book/16-%E5%BC%82%E6%AD%A5%E6%89%B9%E5%A4%84%E7%90%86.md">阅读完整示例</a></li>
+<li><strong>第 17 章 · 并发安全、取消、限流与失败传播</strong> — 共享状态并发风险与增强方案；源码范围：<code>AsyncParallelBatchFlow</code></li>
+</ul>
+<h2>第五篇：从框架到真实应用</h2>
+<ul>
+<li><strong>第 18 章 · Workflow：写作流水线的实现</strong> — 顺序工作流案例；源码范围：<code>cookbook/pocketflow-workflow/flow.py</code></li>
+<li><strong>第 19 章 · Agent：决策、工具使用与循环</strong> — 按 Action 动态决策；源码范围：<code>cookbook/pocketflow-agent/flow.py</code></li>
+<li><strong>第 20 章 · RAG：离线索引与在线检索</strong> — 两条流程的职责分离；源码范围：<code>cookbook/pocketflow-rag/flow.py</code></li>
+<li><strong>第 21 章 · 复杂应用模式与模块组合</strong> — 模式组合与应用层扩展；源码范围：<code>cookbook/; docs/design_pattern/</code></li>
+</ul>
+<h2>第六篇：源码精通与重建</h2>
+<ul>
+<li><strong>第 22 章 · 从零手写一个最小 PocketFlow</strong> — 独立实现核心调度协议；源码范围：<code>BaseNode; Node; Flow</code></li>
+<li><strong>第 23 章 · 源码级改造：超时、步数限制与测试</strong> — 增量设计和回归测试；源码范围：<code>Flow; AsyncFlow</code></li>
+<li><strong>第 24 章 · 设计取舍、生产化缺口与最终考核</strong> — 功能边界、扩展代价和综合任务；源码范围：<code>pocketflow/__init__.py</code></li>
+</ul>
+<h2>正式全书每章的固定教学结构</h2>
+<ol>
+<li>学习目标与前置知识</li>
+<li>直觉模型和概念定义</li>
+<li>核心源码引用（固定 Commit + 文件 + 行号）</li>
+<li>关键调用链与数据状态变化</li>
+<li>可复现的简化代码案例</li>
+<li>设计取舍、异常行为和边界条件</li>
+<li>练习题、期望结果与答案解析</li>
+<li>章节复盘与延伸学习</li>
+</ol>
+<h2>三条代表性学习线路</h2>
+<ul>
+<li><strong>内核机制</strong>：04 → 05 → 06 → 07 → 09 → 10 → 13</li>
+<li><strong>异步并发</strong>：04 → 05 → 08 → 14 → 15 → 16 → 17</li>
+<li><strong>Agent 实现</strong>：04 → 06 → 07 → 09 → 10 → 19 → 22</li>
+</ul>
+</article></div></body></html>

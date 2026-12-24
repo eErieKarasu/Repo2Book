@@ -1,0 +1,61 @@
+{
+  "repository": "https://github.com/The-Pocket/PocketFlow",
+  "commit": "f74d023f93607b8c3268133339a5e532a949898c",
+  "source_file": "pocketflow/__init__.py",
+  "claims": [
+    {
+      "id": "node-lifecycle",
+      "claim": "prep→_exec→post 三阶段；_run 返回 post 的 Action",
+      "url": "https://github.com/The-Pocket/PocketFlow/blob/f74d023f93607b8c3268133339a5e532a949898c/pocketflow/__init__.py#L9-L16",
+      "certainty": "static-source-confirmed"
+    },
+    {
+      "id": "retry",
+      "claim": "Node._exec 对 exec 重试，最后走 exec_fallback",
+      "url": "https://github.com/The-Pocket/PocketFlow/blob/f74d023f93607b8c3268133339a5e532a949898c/pocketflow/__init__.py#L26-L34",
+      "certainty": "static-source-confirmed"
+    },
+    {
+      "id": "route",
+      "claim": "get_next_node 按 action or default 查询 successors",
+      "url": "https://github.com/The-Pocket/PocketFlow/blob/f74d023f93607b8c3268133339a5e532a949898c/pocketflow/__init__.py#L39-L45",
+      "certainty": "static-source-confirmed"
+    },
+    {
+      "id": "orchestration",
+      "claim": "Flow._orch 逐步执行节点、浅拷贝节点、返回最后 Action",
+      "url": "https://github.com/The-Pocket/PocketFlow/blob/f74d023f93607b8c3268133339a5e532a949898c/pocketflow/__init__.py#L46-L51",
+      "certainty": "static-source-confirmed"
+    },
+    {
+      "id": "async-batch",
+      "claim": "AsyncBatchNode 顺序 await；并行版使用 asyncio.gather",
+      "url": "https://github.com/The-Pocket/PocketFlow/blob/f74d023f93607b8c3268133339a5e532a949898c/pocketflow/__init__.py#L76-L80",
+      "certainty": "static-source-confirmed"
+    },
+    {
+      "id": "async-flow",
+      "claim": "AsyncFlow 根据节点类型混合调度",
+      "url": "https://github.com/The-Pocket/PocketFlow/blob/f74d023f93607b8c3268133339a5e532a949898c/pocketflow/__init__.py#L82-L88",
+      "certainty": "static-source-confirmed"
+    },
+    {
+      "id": "async-parallel-flow",
+      "claim": "AsyncParallelBatchFlow 使用 asyncio.gather",
+      "url": "https://github.com/The-Pocket/PocketFlow/blob/f74d023f93607b8c3268133339a5e532a949898c/pocketflow/__init__.py#L96-L99",
+      "certainty": "static-source-confirmed"
+    },
+    {
+      "id": "agent-example",
+      "claim": "Agent 示例有 search/answer 分支及 search 回环",
+      "url": "https://github.com/The-Pocket/PocketFlow/blob/f74d023f93607b8c3268133339a5e532a949898c/cookbook/pocketflow-agent/flow.py",
+      "certainty": "static-source-confirmed"
+    },
+    {
+      "id": "rag-example",
+      "claim": "RAG 示例分 offline 与 online Flow",
+      "url": "https://github.com/The-Pocket/PocketFlow/blob/f74d023f93607b8c3268133339a5e532a949898c/cookbook/pocketflow-rag/flow.py",
+      "certainty": "static-source-confirmed"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "status": "prototype-partial",
+  "planned_chapters": 24,
+  "written_sample_chapters": 3,
+  "not_generated_chapters": 21,
+  "source_evidence": "Fixed-commit content of pocketflow/__init__.py, selected docs and cookbook examples was inspected",
+  "checks": {
+    "python_syntax": "passed_ast_parse_all_3_examples",
+    "markdown_links": "locally checked after build",
+    "official_runtime_integration": "not_run",
+    "historical_commit_available": "confirmed_via_GitHub_connector",
+    "human_review": "not_performed",
+    "json_structure": "passed_all_3_files"
+  },
+  "limitations": [
+    "未对 tests 目录进行穷尽式分析",
+    "仅三章包含完整教学正文",
+    "代码实例未在安装了上游 PocketFlow 的运行时执行",
+    "HTML 离线阅读器将 Mermaid 文本图显示为代码块；提供了独立 SVG 示意图",
+    "未生成 PDF / EPUB"
+  ],
+  "ready_for_full_release": false
+}

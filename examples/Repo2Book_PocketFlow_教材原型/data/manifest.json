@@ -1,0 +1,17 @@
+{
+  "name": "PocketFlow 源码精通",
+  "prototype": "Repo2Book",
+  "repository": "https://github.com/The-Pocket/PocketFlow",
+  "commit": "f74d023f93607b8c3268133339a5e532a949898c",
+  "language": "zh-CN",
+  "depth": "deep",
+  "planned_chapters": 24,
+  "written_sample_chapters": [
+    "04",
+    "09",
+    "16"
+  ],
+  "site_format": "offline-static-html",
+  "source_basis": "inspected via GitHub and official docs",
+  "note": "sample prototype, not complete textbook"
+}

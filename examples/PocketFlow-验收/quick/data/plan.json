@@ -1,0 +1,31 @@
+{
+  "chapters": [
+    {
+      "title": "从一份成绩单看节点与流程",
+      "goal": "区分数据、分支名称和最终结果。",
+      "topics": [
+        {
+          "id": "node",
+          "depth": "quick",
+          "question": "计算得到 14，调用者为什么拿到 done？"
+        },
+        {
+          "id": "flow",
+          "depth": "quick",
+          "question": "分数是 82，为什么最后返回 default？"
+        }
+      ]
+    },
+    {
+      "title": "三条数据会触发几次写回？",
+      "goal": "辨认批处理的重复边界，预测中途失败的后果。",
+      "topics": [
+        {
+          "id": "batch",
+          "depth": "quick",
+          "question": "三条数据会触发几次写回？"
+        }
+      ]
+    }
+  ]
+}

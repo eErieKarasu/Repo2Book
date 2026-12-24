@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<title>学习指南 · PocketFlow · Repo2Book</title><link rel="stylesheet" href="../assets/reader.css"></head>
+<body><a class="skip" href="#main">跳到正文</a>
+<aside><a class="brand" href="index.html"><svg viewBox="0 0 34 32" width="32" height="30" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 5Q9 3 17 9Q25 3 32 5V25Q25 23 17 29Q9 23 2 25ZM17 9V29M7 11L12 14L7 17M21 18H27"/></svg>Repo2Book</a>
+<div class="book">PocketFlow</div>
+<nav class="rail" aria-label="全书目录"><a aria-current="page" href="index.html"><span>导读</span>学习指南</a><a  href="01.html"><span>01</span>从一份成绩单看节点与流程</a><a  href="02.html"><span>02</span>三条数据会触发几次写回？</a><a  href="sources.html"><span>附录</span>源码索引</a></nav>
+<details class="mobile"><summary>全书目录</summary><nav aria-label="展开目录"><a aria-current="page" href="index.html"><span>导读</span>学习指南</a><a  href="01.html"><span>01</span>从一份成绩单看节点与流程</a><a  href="02.html"><span>02</span>三条数据会触发几次写回？</a><a  href="sources.html"><span>附录</span>源码索引</a></nav></details>
+<div class="version">源码快照　f74d023f9360</div></aside>
+<main id="main"><header><b>导读</b>
+<span>快速认知　/　QUICK</span>
+<a href="../book/index.md">Markdown ↗</a></header>
+<article><h1>PocketFlow</h1>
+<p>用一份成绩单读懂 PocketFlow。跟着 82 分从判断节点走到终点，观察数据存在哪里、动作怎样选择分支、调用者最后拿到什么。再把一个输入换成一组输入，找出真正重复的那一段。</p>
+<h2>一次执行经过哪些环节</h2>
+<p><img src="../assets/path.svg" alt="输入分数 82 → 判断节点 → 沿 pass 转移 → 写入路径 → 返回 default" /></p>
+<h2>学习路线</h2>
+<p>从变量、函数和控制流出发。先预测示例结果，再沿每条结论下的源码链接检查推演。</p>
+<h3><a href="01.html">01　从一份成绩单看节点与流程</a></h3>
+<p>区分数据、分支名称和最终结果。</p>
+<h3><a href="02.html">02　三条数据会触发几次写回？</a></h3>
+<p>辨认批处理的重复边界，预测中途失败的后果。</p>
+<h2>知识地图</h2>
+<p>专题可按 ID 单独深化。点击名称进入正文，点击前置知识可回到首次讲解处。</p>
+<table>
+<thead>
+<tr>
+<th>知识点与 ID</th>
+<th>层级</th>
+<th>目标</th>
+<th>前置知识</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="01.html#topic-node">节点协议</a> <code>node</code></td>
+<td>核心</td>
+<td>快速认知</td>
+<td>无</td>
+</tr>
+<tr>
+<td><a href="01.html#topic-flow">分支调度</a> <code>flow</code></td>
+<td>核心</td>
+<td>快速认知</td>
+<td><a href="01.html#topic-node">节点协议</a></td>
+</tr>
+<tr>
+<td><a href="02.html#topic-batch">批处理</a> <code>batch</code></td>
+<td>重要</td>
+<td>快速认知</td>
+<td><a href="01.html#topic-node">节点协议</a></td>
+</tr>
+</tbody>
+</table>
+<h2>项目导航</h2>
+<p><strong><a href="01.html#topic-node">节点协议</a></strong> · 核心　一次执行要经过它，调度器依赖它的返回值。<br />
+入口　pocketflow/__init__.py</p>
+<p><strong><a href="01.html#topic-flow">分支调度</a></strong> · 核心　它把单次执行连接成能走不同分支的流程。<br />
+入口　pocketflow/__init__.py</p>
+<p><strong><a href="02.html#topic-batch">批处理</a></strong> · 重要　沿用同一协议，把单次计算扩展到一组输入。<br />
+入口　pocketflow/__init__.py</p>
+<h2>阅读边界</h2>
+<p>源码版本　<code>f74d023f93607b8c3268133339a5e532a949898c</code></p>
+<p>快照收录 464 个文本文件，其中 1 个被正文直接引用。按文本与行范围检索。未全面解析语法、动态调用和运行依赖。</p>
+<p><a href="sources.html">查阅全部源码片段</a>　·　<a href="../data/quality-report.json">查看质量报告</a></p>
+<ul>
+<li>
+<p>未执行项目代码与教材示例，输出均为教学预期。</p>
+</li>
+<li>
+<p>这是一份验收样本。教学与审稿应答为预先编写，检索、证据定位、校验和导出由程序实际完成。</p>
+</li>
+<li>
+<p>本次只研究同步节点、分支调度与批处理，未审查异步实现及全部示例。</p>
+</li>
+</ul>
+</article>
+<footer><a href="01.html"><small>下一页 →</small>从一份成绩单看节点与流程</a></footer></main></body></html>
