@@ -81,7 +81,9 @@ def initial_report(stage, message):
 
 
 class Workflow:
-    def __init__(self, root, provider=None):
+    def __init__(self, root, provider=None, *, notify=event, before_call=None):
+        self.notify = notify
+        self.before_call = before_call
         self.root = Path(root).expanduser().resolve()
         self.provider = provider
         self.statefile = self.root / "state.json"
@@ -116,7 +118,7 @@ class Workflow:
             spec = state.get("source")
         if not spec:
             raise Problem("尚未固定源码，请先 generate。")
-        event("正在核对源码快照…")
+        self.notify("正在核对源码快照…")
         self.snap = snapshot(self.root, spec)
         self.stage = "verify"
         if action == "verify":
@@ -159,7 +161,7 @@ class Workflow:
                 else:
                     before = accepted["depth"]
                 if before and highest(before, depth) == before:
-                    event("学习目标已覆盖，直接返回当前版本。")
+                    self.notify("学习目标已覆盖，直接返回当前版本。")
                     return accepted["report"]
                 if action == "generate":
                     raise Problem("该目录已有教材，请用 upgrade 提高全书目标。")
@@ -173,13 +175,13 @@ class Workflow:
             write(self.reportfile, accepted["report"])
             return accepted["report"]
         job = self.root / "jobs" / active["id"]
-        self.rt = Runtime(job, budget, self.provider)
+        self.rt = Runtime(job, budget, self.provider, self.before_call)
         depth = accepted["depth"] if request["action"] == "deepen" else request["depth"]
         prior = parse(Plan, accepted["plan"]) if accepted else None
         covered = accepted["report"]["covered"] if accepted else {}
         self.stage = "overview"
         if not (self.root / "knowledge.json").is_file():
-            event("正在研究项目入口和知识依赖…")
+            self.notify("正在研究项目入口和知识依赖…")
             knowledge = research(self.rt, self.snap)
             write(self.root / "knowledge.json", knowledge.model_dump())
         knowledge = parse(Panorama, read(self.root / "knowledge.json"))
@@ -191,7 +193,7 @@ class Workflow:
         frozen = job / "confirmed.json"
         editable = self.root / "plan.json"
         if not draft.exists():
-            event("正在安排学习路线…")
+            self.notify("正在安排学习路线…")
             if request["action"] == "deepen":
                 plan = prior.model_copy(deep=True)
                 original = parse(Plan, read(self.root / "initial-plan.json"))
@@ -245,7 +247,7 @@ class Workflow:
             if missing:
                 errors.append(f"第 {i} 章缺少已通过的前提：" + "、".join(sorted(missing)))
                 continue
-            event(f"[{i}/{len(plan.chapters)}] {ch.title}")
+            self.notify(f"[{i}/{len(plan.chapters)}] {ch.title}")
             chapter = {}
             revised = False
             for t in ch.topics:
@@ -292,10 +294,10 @@ class Workflow:
                     validate_unit(self.snap, t, result)
                     write(checkpoint, result)
                     chapter[t.id] = result
-                    event(f"  {topic.name} · {t.depth} · {changes[t.id]}")
+                    self.notify(f"  {topic.name} · {t.depth} · {changes[t.id]}")
                 except (Problem, KeyboardInterrupt) as exc:
                     reason = str(exc) or "用户中断，请 resume。"
-                    event(f"  {topic.name} · {reason}")
+                    self.notify(f"  {topic.name} · {reason}")
                     errors.append(f"第 {i} 章 {t.id}：{reason}")
                     stopped = isinstance(exc, (Stop, KeyboardInterrupt))
                     break
@@ -353,6 +355,7 @@ class Workflow:
                 "units": units,
                 "report": report,
             }
+            self.notify("正在导出教材并校验源码引用…")
             export(folder, edition, self.snap)
             verify(folder, self.snap)
             point(self.root, "current" if complete else "partial", folder)

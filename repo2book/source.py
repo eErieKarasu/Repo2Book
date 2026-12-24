@@ -1,12 +1,15 @@
 """Freeze untrusted repositories as an in-memory, read-only text corpus."""
 
 import fnmatch
+import io
 import os
 import re
 import stat
 import tarfile
+import zlib
 from collections import Counter
 from dataclasses import dataclass, field
+from datetime import datetime
 from pathlib import Path, PurePosixPath
 from urllib.error import HTTPError
 from urllib.parse import quote
@@ -302,19 +305,70 @@ class Snapshot:
         }
 
 
-def download(url, limit, accept="*/*"):
+class GitHubQuota(Problem):
+    """GitHub explicitly reported exhaustion of the REST API quota."""
+
+
+def download(url, limit, accept="*/*", *, prefix=False):
+    api = url.startswith("https://api.github.com/")
+    stage = "解析提交" if api else "下载源码归档"
     try:
         with urlopen(
             Request(url, headers={"User-Agent": "Repo2Book/1", "Accept": accept}), timeout=60
         ) as response:
+            if prefix:
+                return response.read(limit)
             data = response.read(limit + 1)
             if len(data) > limit:
                 raise Problem("GitHub 下载超出大小限制。")
             return data
     except HTTPError as exc:
-        raise Problem(f"GitHub HTTP {exc.code}，请检查公共仓库、ref 和接口限额。") from exc
+        exc.close()
+        headers = exc.headers or {}
+        message = f"GitHub {stage}失败（HTTP {exc.code}）"
+        if api and exc.code in (403, 429) and headers.get("X-RateLimit-Remaining") == "0":
+            reset = ""
+            try:
+                when = datetime.fromtimestamp(int(headers.get("X-RateLimit-Reset", "")))
+                reset = when.astimezone().strftime("，预计 %m-%d %H:%M:%S %Z 重置")
+            except (ValueError, OverflowError, OSError):
+                pass
+            raise GitHubQuota(f"{message}，匿名 API 配额已用完{reset}。") from exc
+        if exc.code in (404, 422):
+            raise Problem(f"{message}，请检查仓库是否公开、分支或标签是否存在。") from exc
+        if exc.code == 403:
+            raise Problem(f"{message}，访问被拒绝，请检查仓库访问权限或改用本地目录。") from exc
+        raise Problem(f"{message}，请稍后重试或改用本地目录。") from exc
     except OSError as exc:
-        raise Problem(f"GitHub 下载失败：{exc}") from exc
+        raise Problem(f"GitHub {stage}失败：{exc}") from exc
+
+
+def resolve_commit(repo, ref):
+    if re.fullmatch(r"[0-9a-fA-F]{40}", ref):
+        return ref.lower()
+    encoded = quote(ref, safe="")
+    try:
+        url = f"https://api.github.com/repos/{repo}/commits/{encoded}"
+        sha = download(url, 512, "application/vnd.github.sha").decode("ascii", "replace").strip()
+    except GitHubQuota as quota:
+        # GitHub's git-archive PAX comment identifies the commit behind a moving ref.
+        # Bound both reads. Never cache or extract this ref-named archive as the snapshot.
+        try:
+            url = f"https://codeload.github.com/{repo}/tar.gz/{encoded}"
+            head = download(url, 16384, prefix=True)
+            raw = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(head, 16384)
+            with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as archive:
+                sha = archive.pax_headers.get("comment", "")
+            if not re.fullmatch(r"[0-9a-f]{40}", sha):
+                raise Problem("归档头中没有完整的提交号。")
+        except (Problem, tarfile.TarError, zlib.error, EOFError, ValueError) as exc:
+            reason = str(exc) if isinstance(exc, Problem) else "无法读取归档头。"
+            raise Problem(
+                f"{quota}备用解析失败，{reason}可稍后继续，或用完整的 40 位提交号新建任务。"
+            ) from exc
+    if not re.fullmatch(r"[0-9a-f]{40}", sha):
+        raise Problem("未取得有效的 GitHub Commit。")
+    return sha
 
 
 def snapshot(root, spec):
@@ -329,12 +383,7 @@ def snapshot(root, spec):
         if pinned and any(pinned.get(k) != v for k, v in spec.items()):
             raise Problem("此目录已固定其他仓库版本，请指定新的输出目录。")
         if not pinned:
-            sha = spec["ref"].lower()
-            if not re.fullmatch(r"[0-9a-f]{40}", sha):
-                url = f"https://api.github.com/repos/{repo}/commits/{quote(spec['ref'], safe='')}"
-                sha = download(url, 512, "application/vnd.github.sha").decode().strip()
-            if not re.fullmatch(r"[0-9a-f]{40}", sha):
-                raise Problem("未取得有效的 GitHub Commit。")
+            sha = resolve_commit(repo, spec["ref"])
             pinned = {**spec, "commit": sha}
             write(root / "pin.json", pinned)
         filename = root / "source.tar.gz"

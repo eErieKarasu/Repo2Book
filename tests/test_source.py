@@ -1,5 +1,6 @@
 import io
 import tarfile
+from urllib.error import HTTPError
 
 import pytest
 
@@ -78,6 +79,63 @@ def test_github_pin_and_archive_is_never_extracted(tmp_path, monkeypatch):
     assert snapshot(tmp_path, spec).version == COMMIT and len(calls) == 2
     with pytest.raises(Problem, match="已绑定"):
         snapshot(tmp_path, origin(PUBLIC, "new"))
+
+
+def rate_limited(monkeypatch, prefix, code=403):
+    requests = []
+
+    def fetch(request, timeout):
+        url = request.full_url
+        requests.append(url)
+        if url.startswith("https://api.github.com/"):
+            headers = {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "1798098410"}
+            raise HTTPError(url, code, "quota", headers, None)
+        if url.endswith("/" + COMMIT):
+            return io.BytesIO(archive_bytes())
+        return io.BytesIO(prefix)
+
+    monkeypatch.setattr("repo2book.source.urlopen", fetch)
+    return requests
+
+
+def ref_archive(comment):
+    buffer = io.BytesIO()
+    with tarfile.open(fileobj=buffer, mode="w:gz", pax_headers={"comment": comment}) as t:
+        t.addfile(tarfile.TarInfo("repo-HEAD/"))
+    return buffer.getvalue()
+
+
+@pytest.mark.parametrize(("code", "ref"), [(403, "HEAD"), (429, "release/v1")])
+def test_exhausted_quota_pins_before_downloading(tmp_path, monkeypatch, code, ref):
+    requests = rate_limited(monkeypatch, ref_archive(COMMIT), code)
+    spec = origin(PUBLIC, ref)
+    snap = snapshot(tmp_path, spec)
+    assert snap.version == COMMIT
+    assert snap.files == {"src/hi.rs": "abc"}
+    assert snapshot(tmp_path, spec).version == COMMIT
+    assert len(requests) == 3
+    assert requests[1].endswith("/tar.gz/" + ref.replace("/", "%2F"))
+    assert requests[2].endswith("/tar.gz/" + COMMIT)
+
+
+@pytest.mark.parametrize("prefix", [b"broken", ref_archive("invalid"), ref_archive(COMMIT[:12])])
+def test_unusable_ref_header_keeps_workspace_unpinned(tmp_path, monkeypatch, prefix):
+    requests = rate_limited(monkeypatch, prefix)
+    with pytest.raises(Problem, match="配额已用完.*重置.*40 位"):
+        snapshot(tmp_path, origin(PUBLIC, None))
+    assert len(requests) == 2
+    assert not (tmp_path / "pin.json").exists()
+    assert not (tmp_path / "source.tar.gz").exists()
+
+
+def test_permission_denied_does_not_trigger_quota_fallback(tmp_path, monkeypatch):
+    def denied(request, timeout):
+        assert request.full_url.startswith("https://api.github.com/")
+        raise HTTPError(request.full_url, 403, "forbidden", {"X-RateLimit-Remaining": "5"}, None)
+
+    monkeypatch.setattr("repo2book.source.urlopen", denied)
+    with pytest.raises(Problem, match="访问被拒绝"):
+        snapshot(tmp_path, origin(PUBLIC, None))
 
 
 @pytest.mark.parametrize("raw", [archive_bytes(extra=["../unsafe"]), archive_bytes("0" * 40)])

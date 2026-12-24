@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>工作台 · Repo2Book</title>
+    <link rel="icon" href="/mark.svg" />
+    <link rel="stylesheet" href="/studio.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header class="mast">
+      <div class="wrap">
+        <a href="#home" class="brand"><img src="/mark.svg" alt="" />Repo2Book</a>
+        <nav aria-label="主导航">
+          <a href="#home" data-icon="desk">工作台</a>
+          <a href="#shelf" data-icon="books">我的书架</a>
+          <a href="#tasks" data-icon="list">生成任务<span id="active"></span></a>
+        </nav>
+        <div class="tools">
+          <button
+            class="icon"
+            id="help"
+            data-icon="help"
+            aria-label="使用指南"
+            title="使用指南"
+          ></button>
+          <button id="settings" data-icon="gear">模型设置<span id="signal"></span></button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap" id="page"><p>正在打开本地书架…</p></main>
+    <dialog aria-labelledby="modal-title"></dialog>
+    <div role="status" id="notice" hidden></div>
+    <noscript>请开启 JavaScript 以使用工作台。</noscript>
+  </body>
+</html>

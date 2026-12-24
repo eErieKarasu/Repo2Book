@@ -17,8 +17,16 @@ def parser():
         description="从固定源码生成可持续深化的中文教材。",
         epilog="配置 REPO2BOOK_API_KEY，或设置 REPO2BOOK_BASE_URL 和 REPO2BOOK_MODEL。源码片段会发送到该接口。",
     )
-    root.add_argument("--version", action="version", version="Repo2Book 1.0.0")
+    root.add_argument("--version", action="version", version="Repo2Book 1.1.0")
     commands = root.add_subparsers(dest="command", required=True, metavar="命令")
+    web = commands.add_parser("web", help="启动本机 Web 可视化工作台")
+    web.add_argument("--port", type=int, default=17864, help="监听端口，默认 17864")
+    web.add_argument(
+        "--library",
+        type=Path,
+        default=Path("repo2book-library.r2b"),
+        help="书架目录，默认 ./repo2book-library.r2b",
+    )
     for cmd, help_text in [
         ("generate", "自动生成教材，或用 --plan 在写作前暂停"),
         ("plan", "分析并输出可编辑的 plan.json，等待确认"),
@@ -57,6 +65,15 @@ def parser():
 def main(argv=None, *, provider=None):
     args = vars(parser().parse_args(argv))
     action = args.pop("command")
+    if action == "web":
+        from .server import serve
+
+        try:
+            serve(**args)
+            return 0
+        except (Problem, OSError, OverflowError) as exc:
+            print(f"Repo2Book · {exc}", file=sys.stderr)
+            return 1
     output = args.pop("output")
     if args.get("budget", 1) < 1:
         print("--budget 必须为正整数。", file=sys.stderr)

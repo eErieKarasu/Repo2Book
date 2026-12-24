@@ -15,18 +15,36 @@ class Stop(Problem):
     """A run-wide error. Stop calling the model but keep passed chapters."""
 
 
+class MissingKey(Stop):
+    """The default service needs credentials before making requests."""
+
+
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs):
         return None
 
 
 class Chat:
-    def __init__(self):
-        self.base = os.getenv("REPO2BOOK_BASE_URL", "https://api.openai.com/v1").rstrip("/")
-        self.model = os.getenv("REPO2BOOK_MODEL", "gpt-4.1-mini")
-        self.key = os.getenv("REPO2BOOK_API_KEY", "")
-        if self.base == "https://api.openai.com/v1":
-            self.key = self.key or os.getenv("OPENAI_API_KEY", "")
+    @staticmethod
+    def defaults():
+        base = os.getenv("REPO2BOOK_BASE_URL", "https://api.openai.com/v1").rstrip("/")
+        model = os.getenv("REPO2BOOK_MODEL", "gpt-4.1-mini")
+        key = os.getenv("REPO2BOOK_API_KEY", "")
+        if base == "https://api.openai.com/v1":
+            key = key or os.getenv("OPENAI_API_KEY", "")
+        return {
+            "base": base,
+            "model": model,
+            "key": key,
+            "json_mode": os.getenv("REPO2BOOK_JSON_MODE", "1") != "0",
+        }
+
+    def __init__(self, *, settings=None):
+        config = self.defaults() if settings is None else settings
+        self.base = config["base"].rstrip("/")
+        self.model = config["model"]
+        self.key = config["key"]
+        self.json_mode = config["json_mode"]
         if not self.model.strip():
             raise Stop("REPO2BOOK_MODEL 不能为空。")
         if not self.key.isascii() or any(ord(c) < 33 or ord(c) == 127 for c in self.key):
@@ -52,7 +70,7 @@ class Chat:
         ):
             raise Stop("REPO2BOOK_BASE_URL 应为 HTTPS 或本机 HTTP 地址，不含凭据和查询参数。")
         if not self.key and self.base == "https://api.openai.com/v1":
-            raise Stop(
+            raise MissingKey(
                 "请设置 REPO2BOOK_API_KEY，或用 REPO2BOOK_BASE_URL 和 REPO2BOOK_MODEL 指向本地模型。"
             )
         self.name = f"{url.hostname}/{self.model}"
@@ -60,7 +78,7 @@ class Chat:
 
     def __call__(self, messages):
         data = {"model": self.model, "messages": messages, "stream": False}
-        if os.getenv("REPO2BOOK_JSON_MODE", "1") != "0":
+        if self.json_mode:
             data["response_format"] = {"type": "json_object"}
         headers = {"Content-Type": "application/json"}
         if self.key:
@@ -100,7 +118,8 @@ def decode(raw):
 
 
 class Runtime:
-    def __init__(self, folder, budget, provider=None):
+    def __init__(self, folder, budget, provider=None, before_call=None):
+        self.before_call = before_call
         self.file = folder / "usage.json"
         self.log = read(self.file, [])
         self.start = len(self.log)
@@ -144,6 +163,8 @@ class Runtime:
         for attempt in range(2):
             if self.remaining <= 0:
                 raise Stop("本次模型调用预算已用完，已保存进度。可使用 resume --budget N 继续。")
+            if self.before_call:
+                self.before_call(role, self.budget - self.remaining + 1)
             event = {"role": role, "model": self.provider.name, "status": "started"}
             self.log.append(event)
             write(self.file, self.log)

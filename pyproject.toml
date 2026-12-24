@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "repo2book"
-version = "1.0.0"
+version = "1.1.0"
 description = "从固定源码生成可追溯、可渐进升级的中文教材"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -17,10 +17,13 @@ dev = ["pytest>=8,<10", "ruff>=0.12,<1", "build>=1,<2"]
 repo2book = "repo2book.cli:main"
 
 [tool.setuptools]
-packages = ["repo2book"]
+include-package-data = false
+packages = ["repo2book", "repo2book.samples"]
+package-dir = { "repo2book.samples" = "examples/PocketFlow-验收" }
 
 [tool.setuptools.package-data]
-repo2book = ["*.css"]
+repo2book = ["*.css", "web/*.css", "web/*.html", "web/*.js", "web/*.svg"]
+"repo2book.samples" = ["*/site/*", "*/assets/*", "*/book/*", "*/data/*", "*/LICENSE-PocketFlow"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
